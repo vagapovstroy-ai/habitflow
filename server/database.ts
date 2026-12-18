@@ -1,13 +1,23 @@
 
 import Database from "better-sqlite3";
 import path from "node:path";
+import fs from "node:fs";
 
-const dbPath = path.join(__dirname, "habitflow.sqlite");
+// Render: DB_PATH=/var/data/habitflow.sqlite
+// Локально: server/habitflow.sqlite
+const dbPath =
+  process.env.DB_PATH ||
+  path.join(__dirname, "habitflow.sqlite");
+
+// Создаём папку для базы, если её ещё нет
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
 const db = new Database(dbPath);
 
 db.pragma("foreign_keys = ON");
+db.pragma("journal_mode = WAL");
 
-// Создаём основные таблицы
+// Основные таблицы
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     telegram_id INTEGER PRIMARY KEY,
@@ -36,12 +46,11 @@ db.exec(`
   );
 `);
 
-// Проверяем существующие столбцы пользователей
+// Миграция пользователей
 const userColumns = db.prepare(
   "PRAGMA table_info(users)"
 ).all() as Array<{ name: string }>;
 
-// Добавляем часовой пояс, если его ещё нет
 if (!userColumns.some(column => column.name === "timezone")) {
   db.exec(`
     ALTER TABLE users
@@ -49,12 +58,11 @@ if (!userColumns.some(column => column.name === "timezone")) {
   `);
 }
 
-// Проверяем столбцы привычек
+// Миграция привычек
 const habitColumns = db.prepare(
   "PRAGMA table_info(habits)"
 ).all() as Array<{ name: string }>;
 
-// Добавляем расписание, если его ещё нет
 if (!habitColumns.some(column => column.name === "days")) {
   db.exec(`
     ALTER TABLE habits
@@ -76,6 +84,6 @@ db.exec(`
   );
 `);
 
-console.log("HabitFlow database initialized");
+console.log("HabitFlow database initialized:", dbPath);
 
 export default db;

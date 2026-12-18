@@ -1,6 +1,3 @@
-
-
-
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -14,6 +11,7 @@ const PORT = process.env.PORT || 3001;
 const token = process.env.TELEGRAM_BOT_TOKEN;
 
 const WEB_APP_URL =
+  process.env.WEB_APP_URL ||
   "https://verbose-goldfish-r7rj56w6prw935gjv-5173.app.github.dev/";
 
 app.use(cors());
